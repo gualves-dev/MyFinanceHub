@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finance Pro: Business & Card</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f8fafc; --card: #ffffff; --text: #0f172a;
+            --primary: #10b981; --danger: #ef4444; --accent: #6366f1;
+            --border: #e2e8f0; --card-accent: #f1f5f9;
+        }
+        [data-theme="dark"] {
+            --bg: #020617; --card: #1e293b; --text: #f1f5f9;
+            --border: #334155; --card-accent: #0f172a;
+        }
+        body {
+            font-family: 'Inter', sans-serif; background-color: var(--bg); color: var(--text);
+            margin: 0; padding: 15px; transition: 0.3s; padding-bottom: 50px;
+        }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .theme-btn { background: var(--card); border: 1px solid var(--border); padding: 8px; border-radius: 50%; cursor: pointer; }
+        
+        /* Dashboard Card */
+        .dash-card {
+            background: linear-gradient(135deg, var(--accent), #4338ca);
+            padding: 20px; border-radius: 24px; color: white; margin-bottom: 20px;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+        }
+        
+        /* Seção Cartão */
+        .credit-card-section {
+            background: var(--card); border: 1px solid var(--border);
+            padding: 15px; border-radius: 20px; margin-bottom: 20px;
+        }
+        .progress-container { background: var(--card-accent); border-radius: 10px; height: 12px; margin: 10px 0; overflow: hidden; }
+        .progress-bar { background: var(--accent); height: 100%; transition: 0.5s; width: 0%; }
+        
+        /* Filtros */
+        .filters { display: flex; gap: 10px; margin-bottom: 15px; }
+        select.filter-select { flex: 1; padding: 10px; border-radius: 12px; background: var(--card); color: var(--text); border: 1px solid var(--border); }
+
+        .card { background: var(--card); border: 1px solid var(--border); padding: 18px; border-radius: 20px; margin-bottom: 15px; }
+        input, select, button.main-btn { 
+            width: 100%; padding: 12px; margin: 8px 0; border-radius: 12px; 
+            border: 1px solid var(--border); background: var(--card-accent); color: var(--text); box-sizing: border-box;
+        }
+        button.main-btn { background: var(--primary); color: white; font-weight: 700; border: none; cursor: pointer; }
+        
+        .item { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+        .chart-h { height: 200px; margin-top: 10px; }
+    </style>
+</head>
+<body data-theme="dark">
+
+    <div class="header">
+        <h2 style="margin:0">Finance Pro 💎</h2>
+        <button class="theme-btn" onclick="toggleTheme()">🌓</button>
+    </div>
+
+    <div class="dash-card">
+        <div style="font-size: 0.8rem; opacity: 0.8;">BALANÇO DO MÊS</div>
+        <div id="month-balance" style="font-size: 1.8rem; font-weight: 700;">R$ 0,00</div>
+        <div style="display: flex; justify-content: space-between; margin-top: 15px; font-size: 0.8rem;">
+            <span>Lucros: <b id="total-in" style="color:#4ade80">+0</b></span>
+            <span>Gastos: <b id="total-out" style="color:#fb7185">-0</b></span>
+        </div>
+    </div>
+
+    <div class="credit-card-section">
+        <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+            <span>💳 Uso do Cartão</span>
+            <span id="card-label">R$ 0 / R$ 0</span>
+        </div>
+        <div class="progress-container">
+            <div id="card-progress" class="progress-bar"></div>
+        </div>
+        <input type="number" id="card-limit" placeholder="Definir Limite Cartão R$" onchange="updateLimit()" style="font-size: 0.8rem; padding: 5px;">
+    </div>
+
+    <div class="filters">
+        <select id="filter-month" class="filter-select" onchange="updateUI()">
+            <option value="0">Janeiro</option><option value="1">Fevereiro</option>
+            <option value="2">Março</option><option value="3">Abril</option>
+            <option value="4">Maio</option><option value="5">Junho</option>
+            <option value="6">Julho</option><option value="7">Agosto</option>
+            <option value="8">Setembro</option><option value="9">Outubro</option>
+            <option value="10">Novembro</option><option value="11">Dezembro</option>
+        </select>
+        <select id="filter-year" class="filter-select" onchange="updateUI()"></select>
+    </div>
+
+    <div class="card">
+        <h3 style="margin-top:0">➕ Lançamento</h3>
+        <input type="text" id="desc" placeholder="Ex: Trade Win, Netflix, Venda X">
+        <input type="number" id="amount" placeholder="Valor R$">
+        <select id="type">
+            <optgroup label="Entradas (Dinheiro no Bolso)">
+                <option value="lucro_trade">📈 Lucro: Trade</option>
+                <option value="lucro_venda">🛍️ Lucro: Vendas</option>
+                <option value="lucro_outros">💰 Outras Entradas</option>
+            </optgroup>
+            <optgroup label="Gastos (Dinheiro saindo)">
+                <option value="saida_dinheiro">💵 Gasto: Dinheiro/Pix</option>
+                <option value="saida_cartao">💳 Gasto: Cartão Crédito</option>
+            </optgroup>
+            <optgroup label="Patrimônio">
+                <option value="investimento">🏦 Investimento</option>
+            </optgroup>
+        </select>
+        <button class="main-btn" onclick="addTransaction()">Salvar Registro</button>
+    </div>
+
+    <div class="card">
+        <h3>📊 Gráfico de Categoria</h3>
+        <div class="chart-h"><canvas id="mainChart"></canvas></div>
+    </div>
+
+    <div class="card">
+        <h3>📜 Histórico do Mês</h3>
+        <div id="list"></div>
+    </div>
+
+    <script>
+        let transactions = JSON.parse(localStorage.getItem('transactions')) || [];
+        let cardLimit = parseFloat(localStorage.getItem('cardLimit')) || 0;
+        let charts = {};
+
+        // Iniciar ano no filtro
+        const yearSelect = document.getElementById('filter-year');
+        const currentYear = new Date().getFullYear();
+        for(let i = currentYear; i >= currentYear-2; i--) {
+            yearSelect.innerHTML += `<option value="${i}">${i}</option>`;
+        }
+        document.getElementById('filter-month').value = new Date().getMonth();
+
+        function toggleTheme() {
+            const body = document.body;
+            const newTheme = body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            body.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateUI();
+        }
+
+        function updateLimit() {
+            cardLimit = parseFloat(document.getElementById('card-limit').value) || 0;
+            localStorage.setItem('cardLimit', cardLimit);
+            updateUI();
+        }
+
+        function addTransaction() {
+            const desc = document.getElementById('desc').value;
+            const amount = parseFloat(document.getElementById('amount').value);
+            const type = document.getElementById('type').value;
+            if(!desc || isNaN(amount)) return;
+
+            transactions.push({ 
+                desc, amount, type, id: Date.now(), 
+                date: new Date().toISOString() 
+            });
+            
+            document.getElementById('desc').value = '';
+            document.getElementById('amount').value = '';
+            updateUI();
+        }
+
+        function deleteTransaction(id) {
+            transactions = transactions.filter(t => t.id !== id);
+            updateUI();
+        }
+
+        function updateUI() {
+            localStorage.setItem('transactions', JSON.stringify(transactions));
+            const list = document.getElementById('list');
+            const selMonth = parseInt(document.getElementById('filter-month').value);
+            const selYear = parseInt(document.getElementById('filter-year').value);
+            list.innerHTML = '';
+            
+            let totalIn = 0, totalOut = 0, totalCartao = 0;
+            let catData = { trade:0, venda:0, outros:0, gastos:0, inv:0 };
+
+            const filtered = transactions.filter(t => {
+                const d = new Date(t.date);
+                return d.getMonth() === selMonth && d.getFullYear() === selYear;
+            });
+
+            filtered.sort((a,b) => b.id - a.id).forEach(t => {
+                const isLucro = t.type.startsWith('lucro');
+                const isCartao = t.type === 'saida_cartao';
+                const isInv = t.type === 'investimento';
+
+                if(isLucro) {
+                    totalIn += t.amount;
+                    catData[t.type.split('_')[1]] += t.amount;
+                } else if(!isInv) {
+                    totalOut += t.amount;
+                    catData.gastos += t.amount;
+                    if(isCartao) totalCartao += t.amount;
+                } else {
+                    catData.inv += t.amount;
+                }
+
+                list.innerHTML += `
+                    <div class="item">
+                        <div><b>${t.desc}</b><br><small>${new Date(t.date).toLocaleDateString()}</small></div>
+                        <div style="text-align:right">
+                            <span style="color:${isLucro ? 'var(--primary)' : (isInv ? 'var(--accent)' : 'var(--danger)')}">
+                                R$ ${t.amount.toFixed(2)}
+                            </span>
+                            <div onclick="deleteTransaction(${t.id})" style="font-size:10px; cursor:pointer; opacity:0.5">Remover</div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            // Atualiza Dashboard
+            document.getElementById('month-balance').innerText = `R$ ${(totalIn - totalOut).toLocaleString()}`;
+            document.getElementById('total-in').innerText = `+ R$ ${totalIn.toFixed(2)}`;
+            document.getElementById('total-out').innerText = `- R$ ${totalOut.toFixed(2)}`;
+
+            // Atualiza Cartão
+            const perc = cardLimit > 0 ? (totalCartao / cardLimit) * 100 : 0;
+            document.getElementById('card-progress').style.width = Math.min(perc, 100) + '%';
+            document.getElementById('card-progress').style.background = perc > 90 ? 'var(--danger)' : 'var(--accent)';
+            document.getElementById('card-label').innerText = `R$ ${totalCartao.toFixed(0)} / R$ ${cardLimit}`;
+            document.getElementById('card-limit').value = cardLimit;
+
+            renderCharts(catData);
+        }
+
+        function renderCharts(d) {
+            if(charts.main) charts.main.destroy();
+            charts.main = new Chart(document.getElementById('mainChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Trade', 'Vendas', 'Outros', 'Gastos', 'Inv'],
+                    datasets: [{
+                        data: [d.trade, d.venda, d.outros, d.gastos, d.inv],
+                        backgroundColor: ['#10b981', '#3b82f6', '#8b5cf6', '#ef4444', '#f59e0b'],
+                        borderWidth: 0
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: document.body.getAttribute('data-theme') === 'dark' ? '#fff' : '#000' } } } }
+            });
+        }
+
+        document.body.setAttribute('data-theme', localStorage.getItem('theme') || 'dark');
+        updateUI();
+    </script>
+</body>
+</html>
